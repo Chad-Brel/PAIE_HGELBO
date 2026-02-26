@@ -1,0 +1,163 @@
+/* =====================================================
+   HGELBO - SYSTÈME DE PAIE
+   Interface Professionnelle Officielle
+   Version : 1.0
+   Auteur  : HGELBO IT Department
+===================================================== */
+
+/* =============================
+   IMPORT TAILWIND
+============================= */
+
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* =====================================================
+   HGELBO PROFESSIONAL UI UPGRADE
+===================================================== */
+
+/* =============================
+   GLOBAL TYPOGRAPHY
+============================= */
+
+body {
+    font-size: 16px;
+    font-family: var(--font-sans);
+    background-color: #f4f6f9;
+}
+
+/* =============================
+   PAGE TITLE
+============================= */
+
+.content-header h1 {
+    font-size: 30px !important;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #1f2937;
+}
+
+/* =============================
+   SIDEBAR MENU
+============================= */
+
+.nav-sidebar .nav-link {
+    font-size: 17px;
+    font-weight: 500;
+    padding: 12px 16px;
+    transition: all 0.3s ease;
+}
+
+.nav-sidebar .nav-link:hover {
+    background-color: rgba(255,255,255,0.08);
+    border-radius: 6px;
+}
+
+.nav-sidebar .nav-icon {
+    font-size: 18px;
+}
+
+/* =============================
+   BRAND LOGO AREA
+============================= */
+
+.brand-link {
+    padding: 12px;
+}
+
+.brand-image {
+    max-height: 70px !important;
+    width: auto !important;
+}
+
+.brand-text {
+    font-size: 22px !important;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* =============================
+   FORM STYLING
+============================= */
+
+label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.form-control {
+    height: 48px;
+    font-size: 15px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    box-shadow: none;
+}
+
+.form-control:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+/* =============================
+   BUTTON DESIGN
+============================= */
+
+.btn-primary {
+    font-size: 16px;
+    padding: 10px 28px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* =============================
+   CARD DESIGN
+============================= */
+
+.card {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.card-header {
+    font-weight: 600;
+    font-size: 18px;
+}
+
+/* =============================
+   TABLE DESIGN
+============================= */
+
+.table {
+    font-size: 15px;
+}
+
+.table thead th {
+    font-weight: 600;
+    background-color: #f9fafb;
+}
+
+/* =============================
+   FOOTER
+============================= */
+
+.main-footer {
+    font-size: 14px;
+}

@@ -12,14 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('grilles', function (Blueprint $table) {
-        $table->id();
-        $table->integer('categorie');
-        $table->integer('echelon');
-        $table->integer('indice');
-        $table->bigInteger('salaire');
+            $table->id();
+            $table->string('categorie'); // C1 C2 C3 C4 C5 C6 C7
+            $table->integer('echelon');  // 1 à 17
+            $table->integer('indice');
+            $table->decimal('salaire',12,2);
         $table->timestamps();
-
-        });
+    });
+    
     }
 
     /**

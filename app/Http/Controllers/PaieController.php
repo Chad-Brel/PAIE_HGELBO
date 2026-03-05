@@ -12,51 +12,33 @@ use Illuminate\Support\Facades\DB;
 
 class PaieController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | LISTE DES PAIES
-    |--------------------------------------------------------------------------
-    */
     public function index()
     {
-        $paies = Paie::with('agent')
-            ->latest()
-            ->paginate(10);
-
+        $paies = Paie::with('agent')->latest()->paginate(10);
         return view('paies.index', compact('paies'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | FORMULAIRE CREATION
-    |--------------------------------------------------------------------------
-    */
     public function create()
     {
         $agents = Agent::orderBy('nom')->get();
         return view('paies.create', compact('agents'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | GENERATION DE LA PAIE (SYSTEME PRO COMPLET)
-    |--------------------------------------------------------------------------
-    */
     public function store(Request $request)
     {
         $request->validate([
             'agent_id' => 'required|exists:agents,id',
             'mois'     => 'required|integer|min:1|max:12',
             'annee'    => 'required|integer|min:2000',
+            'nb_gardes'=> 'nullable|integer|min:0'
         ]);
 
-        // 🔒 Empêcher double génération
-        $existe = Paie::where('agent_id', $request->agent_id)
+        // Vérification doublon
+        if (Paie::where('agent_id', $request->agent_id)
             ->where('mois', $request->mois)
             ->where('annee', $request->annee)
-            ->exists();
+            ->exists()) {
 
-        if ($existe) {
             return back()->with('error', 'Cette paie existe déjà.');
         }
 
@@ -64,29 +46,16 @@ class PaieController extends Controller
 
             $agent = Agent::with('service')->findOrFail($request->agent_id);
 
-            /*
-            |--------------------------------------------------------------------------
-            | 1️⃣ POINT D'INDICE
-            |--------------------------------------------------------------------------
-            */
             $pointIndice = Parametre::where('cle', 'point_indice')->value('valeur');
 
             if (!$pointIndice) {
                 abort(500, "Point d'indice non configuré.");
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | 2️⃣ CALCUL SALAIRE DE BASE
-            |--------------------------------------------------------------------------
-            */
+            // Calcul salaire de base
             $salaireBase = $agent->indice * $pointIndice;
 
-            /*
-            |--------------------------------------------------------------------------
-            | 3️⃣ CREATION PAIE
-            |--------------------------------------------------------------------------
-            */
+            // Création du bulletin
             $paie = Paie::create([
                 'agent_id'       => $agent->id,
                 'mois'           => $request->mois,
@@ -98,11 +67,7 @@ class PaieController extends Controller
                 'net_arrondi'    => 0,
             ]);
 
-            /*
-            |--------------------------------------------------------------------------
-            | 4️⃣ SALAIRE DE BASE (DETAIL)
-            |--------------------------------------------------------------------------
-            */
+            // Salaire de base
             DetailPaie::create([
                 'paie_id' => $paie->id,
                 'type'    => 'gain',
@@ -111,98 +76,90 @@ class PaieController extends Controller
             ]);
 
             /*
-            |--------------------------------------------------------------------------
-            | 5️⃣ RECUPERATION DES BAREMES APPLICABLES
-            |--------------------------------------------------------------------------
+            =====================================================
+                APPLICATION DES BAREMES AUTOMATIQUES
+            =====================================================
             */
-            $baremes = Bareme::where(function ($query) use ($agent) {
-                    $query->whereNull('service_id')
-                          ->orWhere('service_id', $agent->service_id);
+
+            $baremes = Bareme::where(function ($q) use ($agent) {
+                    $q->whereNull('service_id')
+                      ->orWhere('service_id', $agent->service_id);
                 })
-                ->where(function ($query) use ($agent) {
-                    $query->whereNull('categorie')
-                          ->orWhere('categorie', $agent->categorie);
+                ->where(function ($q) use ($agent) {
+                    $q->whereNull('categorie')
+                      ->orWhere('categorie', $agent->categorie);
                 })
-                ->where(function ($query) use ($agent) {
-                    $query->whereNull('poste')
-                          ->orWhere('poste', $agent->poste);
+                ->where(function ($q) use ($agent) {
+                    $q->whereNull('poste')
+                      ->orWhere('poste', $agent->poste);
                 })
                 ->get();
 
-            /*
-            |--------------------------------------------------------------------------
-            | 6️⃣ INSERTION DES PRIMES / INDEMNITES / RETENUES
-            |--------------------------------------------------------------------------
-            */
             foreach ($baremes as $bareme) {
-
-                $type = $bareme->type === 'retenue'
-                    ? 'retenue'
-                    : 'gain';
-
                 DetailPaie::create([
                     'paie_id' => $paie->id,
-                    'type'    => $type,
+                    'type'    => $bareme->type === 'retenue' ? 'retenue' : 'gain',
                     'libelle' => $bareme->libelle,
                     'montant' => $bareme->montant
                 ]);
             }
 
             /*
-            |--------------------------------------------------------------------------
-            | 7️⃣ CALCUL DES TOTAUX
-            |--------------------------------------------------------------------------
+            =====================================================
+                PRIME DE GARDE (MANUELLE)
+            =====================================================
             */
-            $totalGains = DetailPaie::where('paie_id', $paie->id)
-                ->where('type', 'gain')
-                ->sum('montant');
 
-            $totalRetenues = DetailPaie::where('paie_id', $paie->id)
-                ->where('type', 'retenue')
-                ->sum('montant');
+            $tarifGarde = Parametre::where('cle', 'prime_garde')->value('valeur') ?? 0;
 
-            $netAPayer = $totalGains - $totalRetenues;
+            $nbGardes = $request->nb_gardes ?? 0;
+
+            $primeGarde = $nbGardes * $tarifGarde;
+
+            if ($primeGarde > 0) {
+                DetailPaie::create([
+                    'paie_id' => $paie->id,
+                    'type'    => 'gain',
+                    'libelle' => 'Prime de garde (' . $nbGardes . ' gardes)',
+                    'montant' => $primeGarde
+                ]);
+            }
 
             /*
-            |--------------------------------------------------------------------------
-            | 8️⃣ UPDATE FINAL
-            |--------------------------------------------------------------------------
+            =====================================================
+                CALCUL DES TOTAUX
+            =====================================================
             */
+
+            $totalGains = $paie->details()->where('type', 'gain')->sum('montant');
+            $totalRetenues = $paie->details()->where('type', 'retenue')->sum('montant');
+
+            $net = $totalGains - $totalRetenues;
+
             $paie->update([
                 'salaire_brut'   => $totalGains,
                 'total_gains'    => $totalGains,
                 'total_retenues' => $totalRetenues,
-                'net_a_payer'    => $netAPayer,
-                'net_arrondi'    => round($netAPayer),
+                'net_a_payer'    => $net,
+                'net_arrondi'    => round($net),
             ]);
         });
 
-        return redirect()
-            ->route('paies.index')
-            ->with('success', 'Paie générée automatiquement avec succès.');
+        return redirect()->route('bulletins.index')
+            ->with('success', 'Bulletin généré avec succès.');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | AFFICHAGE BULLETIN
-    |--------------------------------------------------------------------------
-    */
     public function show(Paie $paie)
     {
         $paie->load('agent', 'details');
         return view('paies.show', compact('paie'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | SUPPRESSION
-    |--------------------------------------------------------------------------
-    */
     public function destroy(Paie $paie)
     {
         $paie->details()->delete();
         $paie->delete();
 
-        return back()->with('success', 'Paie supprimée.');
+        return back()->with('success', 'Bulletin supprimé.');
     }
 }

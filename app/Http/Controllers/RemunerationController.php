@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use App\Models\Remuneration;
 use App\Models\Agent;
 use App\Services\CalculPaieService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class RemunerationController extends Controller
 {
@@ -62,6 +64,41 @@ class RemunerationController extends Controller
     }
 
     /**
+     * 🔥 GENERER POUR TOUS LES AGENTS (NOUVEAU)
+     */
+    public function genererPourTous(CalculPaieService $service)
+    {
+        $mois  = Carbon::now()->format('F');
+        $annee = Carbon::now()->year;
+
+        DB::transaction(function () use ($service, $mois, $annee) {
+
+            $agents = Agent::all();
+
+            foreach ($agents as $agent) {
+                $service->enregistrerRemuneration($agent, $mois, $annee);
+            }
+        });
+
+        return back()->with('success', 'Paie générée pour tous les agents.');
+    }
+
+    /**
+     * 🔥 GENERER POUR UN SEUL AGENT (NOUVEAU)
+     */
+    public function genererPourAgent($agentId, CalculPaieService $service)
+    {
+        $agent = Agent::findOrFail($agentId);
+
+        $mois  = Carbon::now()->format('F');
+        $annee = Carbon::now()->year;
+
+        $service->enregistrerRemuneration($agent, $mois, $annee);
+
+        return back()->with('success', 'Paie générée pour cet agent.');
+    }
+
+    /**
      * Afficher
      */
     public function show(Remuneration $remuneration)
@@ -91,10 +128,8 @@ class RemunerationController extends Controller
 
         $agent = Agent::findOrFail($request->agent_id);
 
-        // Supprime l'ancienne rémunération
         $remuneration->delete();
 
-        // Recalcule proprement
         $service->enregistrerRemuneration(
             $agent,
             $request->mois,
@@ -116,11 +151,39 @@ class RemunerationController extends Controller
             ->with('success', 'Rémunération supprimée avec succès.');
     }
 
+    /**
+     * Bulletin
+     */
     public function bulletin($id)
-{
+    {
         $remuneration = Remuneration::with('agent')->findOrFail($id);
-
         return view('remunerations.bulletin', compact('remuneration'));
-}
+    }
 
+    /**
+     * 🔥 TABLEAU DG – SITUATION JOURNALIÈRE
+     */
+    public function tableauDG()
+    {
+        $today = Carbon::today();
+
+        $totalAgents = Agent::count();
+
+        $paiesAujourdhui = Remuneration::whereDate('created_at', $today)->count();
+
+        $masseSalarialeMois = Remuneration::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->sum('net');
+
+        $masseBruteMois = Remuneration::whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->sum('brut');
+
+        return view('dg.dashboard', compact(
+            'totalAgents',
+            'paiesAujourdhui',
+            'masseSalarialeMois',
+            'masseBruteMois'
+        ));
+    }
 }

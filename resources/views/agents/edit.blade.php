@@ -3,31 +3,32 @@
 @section('title', 'Modifier Agent')
 
 @section('content_header')
-    <div class="container-fluid">
-        <h4>
-            <i class="fas fa-user-edit mr-2"></i>
-            Modifier l’Agent
-        </h4>
-    </div>
+    <h3>
+        <i class="fas fa-user-edit"></i> Modifier Agent
+    </h3>
 @stop
 
 @section('content')
 
-    <div class="container-fluid">
-        <div class="card card-warning card-outline shadow">
-            <div class="card-body">
+    <div class="card card-warning card-outline">
 
-                <form method="POST" action="{{ route('agents.update', $agent->id) }}" enctype="multipart/form-data">
+        <div class="card-body">
 
-                    @csrf
-                    @method('PUT')
+            <form action="{{ route('agents.update', $agent->id) }}" method="POST" enctype="multipart/form-data">
 
-                    @include('agents._form')
+                @csrf
+                @method('PUT')
 
-                </form>
+                @include('agents._form')
 
-            </div>
+                <button class="btn btn-warning mt-3">
+                    Modifier
+                </button>
+
+            </form>
+
         </div>
+
     </div>
 
 @stop

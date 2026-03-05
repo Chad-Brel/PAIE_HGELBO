@@ -5,9 +5,16 @@ namespace App\Services;
 use App\Models\Agent;
 use App\Models\Remuneration;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class CalculPaieService
 {
+    /*
+    |--------------------------------------------------------------------------
+    | Constantes des primes par catégorie
+    |--------------------------------------------------------------------------
+    */
+
     private const PRIME_SUJETION = [
         7 => 75000,
         6 => 30000,
@@ -38,6 +45,12 @@ class CalculPaieService
         1 => 15000,
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | CALCUL ANCIENNETÉ
+    |--------------------------------------------------------------------------
+    */
+
     public function calculAnciennetePourcentage(Agent $agent): int
     {
         if (!$agent->date_embauche) {
@@ -60,8 +73,14 @@ class CalculPaieService
     {
         $pourcentage = $this->calculAnciennetePourcentage($agent);
 
-        return ($agent->salaire_base * $pourcentage) / 100;
+        return round(($agent->salaire_base * $pourcentage) / 100, 2);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CALCUL DES PRIMES
+    |--------------------------------------------------------------------------
+    */
 
     public function calculPrimesAutomatiques(Agent $agent): array
     {
@@ -82,6 +101,12 @@ class CalculPaieService
         ];
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | CALCUL BRUT
+    |--------------------------------------------------------------------------
+    */
+
     public function calculBrutComplet(Agent $agent): array
     {
         $primes = $this->calculPrimesAutomatiques($agent);
@@ -93,10 +118,16 @@ class CalculPaieService
         }
 
         return [
-            'brut'   => $brut,
+            'brut'   => round($brut, 2),
             'primes' => $primes
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CALCUL RETENUES ET NET
+    |--------------------------------------------------------------------------
+    */
 
     public function calculRetenuesEtNet(float $brut): array
     {
@@ -106,8 +137,19 @@ class CalculPaieService
 
         $net = $brut - ($cnss + $irpp + $tus);
 
-        return compact('cnss', 'irpp', 'tus', 'net');
+        return [
+            'cnss' => round($cnss, 2),
+            'irpp' => round($irpp, 2),
+            'tus'  => round($tus, 2),
+            'net'  => round($net, 2),
+        ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ENREGISTREMENT SÉCURISÉ
+    |--------------------------------------------------------------------------
+    */
 
     public function enregistrerRemuneration(
         Agent $agent,
@@ -115,27 +157,40 @@ class CalculPaieService
         int $annee
     ): Remuneration {
 
-        $calcul = $this->calculBrutComplet($agent);
-        $retenues = $this->calculRetenuesEtNet($calcul['brut']);
+        return DB::transaction(function () use ($agent, $mois, $annee) {
 
-        return Remuneration::create([
-            'agent_id'            => $agent->id,
-            'mois'                => $mois,
-            'annee'               => $annee,
-            'salaire_base'        => $agent->salaire_base,
+            // 🔒 Vérifie si la paie existe déjà
+            $existe = Remuneration::where('agent_id', $agent->id)
+                ->where('mois', $mois)
+                ->where('annee', $annee)
+                ->first();
 
-            'prime_sujestion'     => $calcul['primes']['prime_sujestion'],
-            'prime_panier'        => $calcul['primes']['prime_panier'],
-            'indemnite_interieur' => $calcul['primes']['indemnite_interieur'],
-            'prime_risque'        => $calcul['primes']['prime_risque'],
-            'prime_anciennete'    => $calcul['primes']['prime_anciennete'],
+            if ($existe) {
+                return $existe;
+            }
 
-            'brut'                => $calcul['brut'],
+            $calcul = $this->calculBrutComplet($agent);
+            $retenues = $this->calculRetenuesEtNet($calcul['brut']);
 
-            'cnss'                => $retenues['cnss'],
-            'irpp'                => $retenues['irpp'],
-            'tus'                 => $retenues['tus'],
-            'net'                 => $retenues['net'],
-        ]);
+            return Remuneration::create([
+                'agent_id'            => $agent->id,
+                'mois'                => $mois,
+                'annee'               => $annee,
+                'salaire_base'        => $agent->salaire_base,
+
+                'prime_sujestion'     => $calcul['primes']['prime_sujestion'],
+                'prime_panier'        => $calcul['primes']['prime_panier'],
+                'indemnite_interieur' => $calcul['primes']['indemnite_interieur'],
+                'prime_risque'        => $calcul['primes']['prime_risque'],
+                'prime_anciennete'    => $calcul['primes']['prime_anciennete'],
+
+                'brut'                => $calcul['brut'],
+
+                'cnss'                => $retenues['cnss'],
+                'irpp'                => $retenues['irpp'],
+                'tus'                 => $retenues['tus'],
+                'net'                 => $retenues['net'],
+            ]);
+        });
     }
 }

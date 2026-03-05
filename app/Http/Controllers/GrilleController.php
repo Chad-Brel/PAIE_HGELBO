@@ -2,27 +2,40 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Grille;
 use Illuminate\Http\Request;
 
 class GrilleController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | 1️⃣ Charger tous les échelons selon la catégorie (AJAX)
+    |--------------------------------------------------------------------------
+    */
+    public function byCategorie($categorie)
+    {
+        $grilles = Grille::where('categorie', $categorie)
+                    ->orderBy('echelon', 'desc')
+                    ->get();
+
+        return response()->json($grilles);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 2️⃣ Charger salaire + indice précis (optionnel)
+    |--------------------------------------------------------------------------
+    */
     public function getSalaire($categorie, $echelon)
     {
-        // EXEMPLE DE GRILLE (à adapter selon ta vraie grille)
-        $grille = [
-            1 => [1 => 200000, 2 => 210000, 3 => 220000],
-            2 => [1 => 250000, 2 => 260000, 3 => 270000],
-            3 => [1 => 300000, 2 => 310000, 3 => 320000],
-        ];
+        $grille = Grille::where('categorie', $categorie)
+                    ->where('echelon', $echelon)
+                    ->first();
 
-        if(isset($grille[$categorie][$echelon])){
-
-            $salaire = $grille[$categorie][$echelon];
-            $indice = $categorie . '' . $echelon; // exemple calcul indice
-
+        if ($grille) {
             return response()->json([
-                'indice' => $indice,
-                'salaire' => $salaire
+                'indice' => $grille->indice,
+                'salaire' => $grille->salaire
             ]);
         }
 

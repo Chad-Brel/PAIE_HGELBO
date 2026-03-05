@@ -1,123 +1,134 @@
 @extends('adminlte::page')
 
-@section('title', 'Liste des Agents')
+@section('title', 'Gestion des Agents')
 
 @section('content_header')
-    <h1 class="m-0 text-dark">Gestion des Agents</h1>
+    <div class="d-flex justify-content-between align-items-center">
+        <h3 class="text-primary font-weight-bold">
+            <i class="fas fa-users"></i> Gestion des Agents
+        </h3>
+
+        <a href="{{ route('agents.create') }}" class="btn btn-success shadow-sm">
+            <i class="fas fa-user-plus"></i> Ajouter
+        </a>
+    </div>
 @stop
+
 
 @section('content')
 
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <h3 class="card-title">Liste complète des Agents</h3>
-
-            <a href="{{ route('agents.create') }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> Ajouter
-            </a>
+    {{-- MESSAGE SUCCESS --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show shadow-sm">
+            <i class="fas fa-check-circle"></i>
+            {{ session('success') }}
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
         </div>
+    @endif
 
-        <div class="card-body table-responsive">
+    <div class="card shadow border-0">
+        <div class="card-body table-responsive p-0">
 
-            <table class="table table-bordered table-striped table-sm">
-                <thead class="thead-dark">
+            <table class="table table-hover table-bordered text-center align-middle mb-0">
+
+                <thead class="bg-primary text-white">
                     <tr>
                         <th>Photo</th>
-                        <th>ID</th>
                         <th>Matricule</th>
                         <th>Nom Complet</th>
-                        <th>Date Naissance</th>
                         <th>Téléphone</th>
-                        <th>Email</th>
-                        <th>Adresse</th>
-                        <th>Poste</th>
-                        <th>Catégorie</th>
-                        <th>Grade</th>
-                        <th>Echelon</th>
-                        <th>Indice</th>
-                        <th>Salaire</th>
                         <th>Service</th>
-                        <th>Direction</th>
-                        <th>Mode Paiement</th>
-                        <th width="180">Actions</th>
+                        <th>Grade</th>
+                        <th>Salaire Base</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    @forelse($agents as $agent)
+
+                    @forelse ($agents as $agent)
                         <tr>
 
                             {{-- PHOTO --}}
-                            <td class="text-center">
-                                @if ($agent->photo)
-                                    <img src="{{ asset('storage/' . $agent->photo) }}" alt="photo" width="55"
-                                        height="55" style="object-fit:cover;border-radius:50%;border:1px solid #ddd;">
-                                @else
-                                    <img src="{{ asset('images/default-avatar.png') }}" alt="default" width="55"
-                                        height="55" style="object-fit:cover;border-radius:50%;border:1px solid #ddd;">
-                                @endif
+                            <td>
+                                <img src="{{ $agent->photo ? asset('images/' . $agent->photo) : asset('images/photopardefautpouragent.png') }}"
+                                    width="45" height="45" class="rounded-circle shadow-sm"
+                                    style="object-fit:cover;">
                             </td>
 
-                            <td>{{ $agent->id }}</td>
-                            <td>{{ $agent->matricule }}</td>
-                            <td>{{ $agent->nom }} {{ $agent->prenoms }}</td>
-                            <td>{{ $agent->date_naissance?->format('d/m/Y') }}</td>
-                            <td>{{ $agent->telephone }}</td>
-                            <td>{{ $agent->email }}</td>
-                            <td>{{ $agent->adresse }}</td>
-                            <td>{{ $agent->poste }}</td>
-                            <td>{{ $agent->categorie }}</td>
-                            <td>{{ $agent->grade }}</td>
-                            <td>{{ $agent->echelon }}</td>
-                            <td>{{ $agent->indice }}</td>
-                            <td><strong>{{ number_format($agent->salaire_base, 0, ',', ' ') }} FCFA</strong></td>
-                            <td>{{ $agent->service->nom ?? '-' }}</td>
-                            <td>{{ $agent->direction->nom ?? '-' }}</td>
-                            <td>{{ $agent->mode_paiement }}</td>
+                            {{-- MATRICULE --}}
+                            <td>
+                                <span class="badge badge-dark">
+                                    {{ $agent->matricule }}
+                                </span>
+                            </td>
+
+                            {{-- NOM COMPLET --}}
+                            <td class="font-weight-bold text-primary">
+                                {{ $agent->nom_complet }}
+                            </td>
+
+                            {{-- TELEPHONE --}}
+                            <td>
+                                {{ $agent->telephone ?? '-' }}
+                            </td>
+
+                            {{-- SERVICE --}}
+                            <td>
+                                {{ $agent->service->nom ?? '-' }}
+                            </td>
+
+                            {{-- GRADE --}}
+                            <td>
+                                {{ $agent->grade->nom ?? '-' }}
+                            </td>
+
+                            {{-- SALAIRE --}}
+                            <td class="text-success font-weight-bold">
+                                {{ number_format($agent->salaire_base, 0, ',', ' ') }} FCFA
+                            </td>
 
                             {{-- ACTIONS --}}
-                            <td class="text-center">
+                            <td>
+                                <a href="{{ route('agents.show', $agent->id) }}" class="btn btn-info btn-sm">
+                                    <i class="fas fa-eye"></i>
+                                </a>
 
-                                {{-- Modifier --}}
-                                <a href="{{ route('agents.edit', $agent->id) }}" class="btn btn-warning btn-sm"
-                                    title="Modifier">
+                                <a href="{{ route('agents.edit', $agent->id) }}" class="btn btn-warning btn-sm">
                                     <i class="fas fa-edit"></i>
                                 </a>
 
-                                {{-- PDF Bulletin --}}
-                                <a href="{{ route('agents.bulletin', $agent->id) }}" class="btn btn-danger btn-sm"
-                                    target="_blank" title="Générer Bulletin PDF">
-                                    <i class="fas fa-file-pdf"></i>
-                                </a>
-
-                                {{-- Supprimer --}}
                                 <form action="{{ route('agents.destroy', $agent->id) }}" method="POST"
-                                    style="display:inline;">
+                                    style="display:inline-block;">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="btn btn-danger btn-sm" onclick="return confirm('Supprimer cet agent ?')"
-                                        title="Supprimer">
+                                    <button type="submit" onclick="return confirm('Supprimer cet agent ?')"
+                                        class="btn btn-danger btn-sm">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
-
                             </td>
 
                         </tr>
+
                     @empty
                         <tr>
-                            <td colspan="18" class="text-center text-muted">
+                            <td colspan="8" class="text-muted py-4">
+                                <i class="fas fa-folder-open fa-2x mb-2"></i><br>
                                 Aucun agent enregistré
                             </td>
                         </tr>
                     @endforelse
+
                 </tbody>
+
             </table>
 
-            <div class="mt-3">
-                {{ $agents->links() }}
-            </div>
+        </div>
 
+        {{-- PAGINATION --}}
+        <div class="card-footer bg-white">
+            {{ $agents->links() }}
         </div>
     </div>
 

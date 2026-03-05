@@ -3,20 +3,17 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\User;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Création d'un utilisateur test
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            DirectionSeeder::class,
+            StatutSeeder::class,
+            CategorieSeeder::class,
+            PositionAdministrativeSeeder::class,
+            GrilleSalarialeSeeder::class, // 👈 AJOUTE CETTE LIGNE
         ]);
-
-        // Appel du ServiceSeeder
-        $this->call(ServiceSeeder::class);
     }
 }
-

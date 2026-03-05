@@ -53,11 +53,7 @@ return new class extends Migration
             */
 
             $table->foreignId('service_id')
-                  ->constrained('services')
-                  ->cascadeOnDelete();
-
-            $table->foreignId('direction_id')
-                  ->constrained('directions')
+                  ->constrained()
                   ->cascadeOnDelete();
 
             $table->timestamps();

@@ -2,52 +2,32 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Model;
 
 class Agent extends Model
 {
     use HasFactory;
 
     protected $fillable = [
-        'photo',
         'matricule',
         'nom',
-        'prenoms',
-        'nom_jeune_fille',
-        'sexe',
+        'prenom',
         'date_naissance',
-        'lieu_naissance',
+        'sexe',
         'telephone',
-        'email',
         'adresse',
-
-        'poste',
-        'fonction',
-        'grade',
-
+        'direction_id',
+        'service_id',
+        'grade_id',
+        'specialite_id',
+        'diplome_id',
+        'statut_id',
         'categorie',
         'echelon',
         'indice',
-        'salaire_base',
-        'mode_paiement',
-
-        'date_embauche',
-
-        'service_id',
-        'direction_id',
-    ];
-
-    protected $casts = [
-        'date_naissance' => 'date',
-        'date_embauche'  => 'date',
-        'salaire_base'   => 'integer',
-        'categorie'      => 'integer',
-        'echelon'        => 'integer',
-        'indice'         => 'integer',
+        'salaire',
+        'photo'
     ];
 
     /*
@@ -56,50 +36,33 @@ class Agent extends Model
     |--------------------------------------------------------------------------
     */
 
-    public function service(): BelongsTo
-    {
-        return $this->belongsTo(Service::class);
-    }
-
-    public function direction(): BelongsTo
+    public function direction()
     {
         return $this->belongsTo(Direction::class);
     }
 
-    // 🔥 IMPORTANT POUR MODULE PAIE
-    public function remunerations(): HasMany
+    public function service()
     {
-        return $this->hasMany(Remuneration::class);
+        return $this->belongsTo(Service::class);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | ACCESSORS
-    |--------------------------------------------------------------------------
-    */
-
-    protected function nomComplet(): Attribute
+    public function grade()
     {
-        return Attribute::make(
-            get: fn () => trim("{$this->nom} {$this->prenoms}")
-        );
+        return $this->belongsTo(Grade::class);
     }
 
-    protected function age(): Attribute
+    public function specialite()
     {
-        return Attribute::make(
-            get: fn () => $this->date_naissance
-                ? $this->date_naissance->diffInYears(now())
-                : null
-        );
+        return $this->belongsTo(Specialite::class);
     }
 
-    protected function anciennete(): Attribute
+    public function diplome()
     {
-        return Attribute::make(
-            get: fn () => $this->date_embauche
-                ? $this->date_embauche->diffInYears(now())
-                : 0
-        );
+        return $this->belongsTo(Diplome::class);
+    }
+
+    public function statut()
+    {
+        return $this->belongsTo(Statut::class);
     }
 }
